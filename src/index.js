@@ -24,7 +24,7 @@ app.get("/release-ui.js", (req, res) => res.sendFile(path.join(__dirname, "relea
 
 app.post("/", (req, res) => {
   try {
-    const algorithm = req.query.algorithm || req.body.algorithm || "sha256";
+    const algorithm = req.query.algorithm || req.body?.algorithm || "sha256";
     const hash = crypto.createHash(algorithm);
     hash.update(req.files.file.data);
     res.send(hash.digest("hex"));
