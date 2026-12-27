@@ -1,0 +1,85 @@
+name: Deploy Hashit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+concurrency:
+  group: hashit-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      id-token: write
+    outputs:
+      release_plan: ${{ steps.release.outputs.plan }}
+    env:
+      PROJECT_ID: hashit-worldwide
+      REGION: ${{ vars.GCP_REGION }}
+      WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      DEPLOY_SA: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Require approved existing service configuration
+        run: |
+          : "${REGION:?Set GCP_REGION to the existing Hashit service region}"
+          : "${WIF_PROVIDER:?Set GCP_WORKLOAD_IDENTITY_PROVIDER}"
+          : "${DEPLOY_SA:?Set GCP_DEPLOY_SERVICE_ACCOUNT}"
+      - run: npm ci --no-audit --no-fund
+      - run: node --check src/index.js && node --check src/release-ui.js && node --test scripts/hashit-release.node.mjs
+      - name: Prepare production release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --test scripts/release-contract.node.mjs
+          node scripts/release.mjs prepare v frontend
+          node scripts/release.mjs manifest > src/release-manifest.json
+      - uses: google-github-actions/auth@v3.1.0
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3.0.1
+      - name: Deploy only the existing Hashit service
+        run: |
+          gcloud run services describe hashit --project="$PROJECT_ID" --region="$REGION" >/dev/null
+          gcloud run deploy hashit --quiet --project="$PROJECT_ID" --region="$REGION" --source=.
+  release:
+    if: github.ref == 'refs/heads/master'
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_PLAN: ${{ needs.deploy.outputs.release_plan }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify exact production build and hash response
+        run: |
+          node scripts/release.mjs verify https://hashit.davidlwatsonjr.com/
+          actual="$(printf 'release-smoke' | curl --fail --silent --show-error --max-time 30 -F 'file=@-;filename=smoke.txt' https://hashit.davidlwatsonjr.com/)"
+          expected="$(printf 'release-smoke' | sha256sum | cut -d' ' -f1)"
+          test "$actual" = "$expected"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs publish

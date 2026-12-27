@@ -25,3 +25,7 @@ The source code can be found at [https://github.com/davidlwatsonjr/hashit](https
 ### Local development
 
 *TODO* Instructions on running locally using Docker to be added here.
+
+## Release workflow
+
+The manual Deploy Hashit workflow targets the existing hashit-worldwide Cloud Run service. Before first use, configure GCP_REGION, GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_DEPLOY_SERVICE_ACCOUNT for that service; no new service or role will be created. The workflow builds a release manifest, deploys, verifies the exact version and a disposable hash, then publishes a GitHub Release. See [release-notes/README.md](release-notes/README.md). Direct manual deploys do not create verified Releases; use the workflow once configuration is validated.
