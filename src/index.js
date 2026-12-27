@@ -2,12 +2,25 @@ const crypto = require("crypto");
 const express = require("express");
 const fileUpload = require("express-fileupload");
 
+const fs = require("fs");
+const path = require("path");
+const manifestPath = path.join(__dirname, "release-manifest.json");
+const release = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : null;
 const app = express();
 app.use(fileUpload());
 
 app.get("/", (req, res) => {
-  res.sendFile(__dirname + "/index.html");
+  const page = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const safe = JSON.stringify(release).replace(/</g, "\\u003c").replace(/&/g, "\\u0026");
+  res.type("html").send(page.replace("<!--HASHIT_RELEASE-->", () => '<script type="application/json" id="running-release">' + safe + '</script>'));
 });
+
+app.get("/version.json", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!release) return res.status(404).json({ error: "Release metadata unavailable" });
+  res.json(release);
+});
+app.get("/release-ui.js", (req, res) => res.sendFile(path.join(__dirname, "release-ui.js")));
 
 app.post("/", (req, res) => {
   try {

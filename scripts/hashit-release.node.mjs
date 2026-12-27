@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {existsSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {createServer} from 'node:net';
+import {createHash} from 'node:crypto';
+import {once} from 'node:events';
+
+test('running release is safely embedded, served no-store, and hashing is unchanged',{timeout:15000},async()=>{
+  const path='src/release-manifest.json';
+  const backup=existsSync(path)?readFileSync(path):null;
+  const fixture={version:'1.1.0',build:'a'.repeat(40),history:[{version:'1.1.0',date:'2026-12-26',notes:[{type:'fix',summary:'Literal $& </script> is safe.'}]}],roadmap:[]};
+  const reservation=createServer();reservation.listen(0,'127.0.0.1');await once(reservation,'listening');
+  const port=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
+  writeFileSync(path,JSON.stringify(fixture));
+  const app=spawn(process.execPath,['src/index.js'],{env:{...process.env,PORT:String(port)},stdio:['ignore','pipe','pipe']});
+  const origin='http://127.0.0.1:'+port;
+  try {
+    const [buf]=await once(app.stdout,'data');assert.match(String(buf),/started successfully/);
+    const manifest=await fetch(origin+'/version.json');
+    assert.equal(manifest.headers.get('cache-control'),'no-store');
+    assert.deepEqual(await manifest.json(),fixture);
+    const html=await (await fetch(origin+'/')).text();
+    const embedded=html.match(/id="running-release">([\s\S]*?)<\/script>/)?.[1];
+    assert.deepEqual(JSON.parse(embedded),fixture);
+    assert.equal((await fetch(origin+'/release-ui.js')).status,200);
+    const data=new FormData();data.append('file',new Blob(['release-smoke']),'smoke.txt');
+    const response=await fetch(origin+'/',{method:'POST',body:data});
+    assert.equal(await response.text(),createHash('sha256').update('release-smoke').digest('hex'));
+  } finally {
+    if(app.exitCode===null && app.signalCode===null){const exit=once(app,'exit');app.kill();await exit;}
+    if(backup)writeFileSync(path,backup);else rmSync(path,{force:true});
+  }
+});
