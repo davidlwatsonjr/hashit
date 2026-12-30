@@ -24,6 +24,9 @@ test('running release is safely embedded, served no-store, and hashing is unchan
     const embedded=html.match(/id="running-release">([\s\S]*?)<\/script>/)?.[1];
     assert.deepEqual(JSON.parse(embedded),fixture);
     assert.equal((await fetch(origin+'/release-ui.js')).status,200);
+    assert.match(html,/<a href="\/privacy">Privacy Policy<\/a><a href="https:\/\/davidlwatsonjr\.com">David Watson<\/a>/);
+    const privacy=await fetch(origin+'/privacy');
+    assert.equal(privacy.status,200);assert.match(await privacy.text(),/<h1>Privacy Policy<\/h1>/);
     const data=new FormData();data.append('file',new Blob(['release-smoke']),'smoke.txt');
     const response=await fetch(origin+'/',{method:'POST',body:data});
     assert.equal(await response.text(),createHash('sha256').update('release-smoke').digest('hex'));
