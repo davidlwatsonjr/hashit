@@ -20,6 +20,7 @@ app.get("/version.json", (req, res) => {
   if (!release) return res.status(404).json({ error: "Release metadata unavailable" });
   res.json(release);
 });
+app.get("/privacy", (req, res) => res.sendFile(path.join(__dirname, "privacy.html")));
 app.get("/release-ui.js", (req, res) => res.sendFile(path.join(__dirname, "release-ui.js")));
 
 app.post("/", (req, res) => {

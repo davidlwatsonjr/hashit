@@ -108,9 +108,11 @@
     .result h2 { margin: 0 0 .5rem; font-size: 1rem; }
     .result code { display: block; overflow-wrap: anywhere; user-select: all; }
     .result button { margin-top: .8rem; }
-    footer { padding: 0 1rem 1.25rem; text-align: center; color: #bdcbe0; font-size: .875rem; }
-    footer a { color: #b1d0ff; text-underline-offset: .2em; }
-    .release-link { background: transparent; color: #b1d0ff; text-decoration: underline; padding: 0 .35rem; min-height: 2rem; font-size: .875rem; }
+    footer { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 60rem; margin-inline: auto; padding: 0 1rem 1.25rem; text-align: center; color: #bdcbe0; font-size: .875rem; }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.25rem; }
+    footer a { display: inline-flex; align-items: center; min-height: 2.75rem; color: #b1d0ff; text-underline-offset: .2em; }
+    @media (min-width: 40rem) { footer { flex-direction: row; justify-content: space-between; } }
+    .release-link { background: transparent; color: #b1d0ff; text-decoration: underline; padding: 0 .35rem; min-height: 2.75rem; font-size: .875rem; }
     .release-dialog { color: inherit; background: #11223a; border: 1px solid #506684; border-radius: 1rem; width: min(34rem, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; text-align: left; }
     .release-dialog::backdrop { background: #0009; }
     .release-dialog header { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
@@ -153,7 +155,10 @@
       <p class="feedback" role="status"></p>
     </section>
   </main>
-  <footer>Created by <a href="https://github.com/davidlwatsonjr/hashit">@davidlwatsonjr</a><div><span id="release-version"></span> <button type="button" id="release-history" class="release-link" aria-haspopup="dialog">What's New</button></div></footer>
+  <footer>
+    <div><strong>Hashit!</strong> <span id="release-version"></span> <button type="button" id="release-history" class="release-link" aria-haspopup="dialog">What's New</button></div>
+    <div class="footer-links"><a href="/privacy">Privacy Policy</a><a href="https://davidlwatsonjr.com">David Watson</a></div>
+  </footer>
   <aside class="release-update" id="release-update" aria-label="App update" hidden>
     <div role="status" id="release-status">Update available</div>
     <button type="button" id="release-pending">What's New</button><button type="button" id="release-refresh">Update now</button><button type="button" id="release-later">Later</button>
