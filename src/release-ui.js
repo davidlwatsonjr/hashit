@@ -70,8 +70,9 @@
       const r = await response.json();
       if (!valid(r)) return;
       if (r.build === current.build || r.build === dismissed) { notice.hidden = true; return; }
+      if (latest?.build !== r.build) status.textContent = "Refresh when you’re ready.";
       latest = r;
-      status.textContent = "Update available · v" + r.version;
+      byId("release-latest").textContent = "v" + r.version;
       notice.hidden = false;
     } catch { /* retry on focus */ } finally { checking = false; }
   }

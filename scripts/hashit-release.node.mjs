@@ -24,6 +24,8 @@ test('running release is safely embedded, served no-store, and hashing is unchan
     const embedded=html.match(/id="running-release">([\s\S]*?)<\/script>/)?.[1];
     assert.deepEqual(JSON.parse(embedded),fixture);
     assert.equal((await fetch(origin+'/release-ui.js')).status,200);
+    const order=['release-pending','release-later','release-refresh'].map(id=>html.indexOf('id="'+id+'"'));
+    assert.ok(order[0]>0&&order[0]<order[1]&&order[1]<order[2],'Update now is the last update action');
     assert.match(html,/<a href="\/privacy">Privacy Policy<\/a><a href="https:\/\/davidlwatsonjr\.com">David Watson<\/a>/);
     const privacy=await fetch(origin+'/privacy');
     assert.equal(privacy.status,200);assert.match(await privacy.text(),/<h1>Privacy Policy<\/h1>/);
