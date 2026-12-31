@@ -4,7 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#091729">
+  <meta name="description" content="Generate a checksum for any file.">
   <title>Hashit!</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <style>
     :root {
       color-scheme: dark;
@@ -33,17 +38,12 @@
       letter-spacing: -.065em;
     }
     h1::before {
-      content: "#";
-      display: grid;
-      place-items: center;
-      width: 2.75rem;
-      height: 2.75rem;
+      content: "";
+      display: block;
+      width: 3.25rem;
+      height: 3.25rem;
       margin-bottom: 1rem;
-      border: 1px solid #47699b;
-      border-radius: .8rem;
-      background: #1e375c;
-      color: #b1d0ff;
-      font: 600 1.5rem ui-monospace, monospace;
+      background: url("/icons/icon.svg") center / contain no-repeat;
     }
     header p { margin: .65rem 0 1.5rem; color: #bdcbe0; }
     form {
@@ -234,6 +234,10 @@
           submit.disabled = false;
         }
       });
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
 
     if (navigator.clipboard?.writeText) {

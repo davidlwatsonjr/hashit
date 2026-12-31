@@ -29,6 +29,16 @@ test('running release is safely embedded, served no-store, and hashing is unchan
     assert.match(html,/<a href="\/privacy">Privacy Policy<\/a><a href="https:\/\/davidlwatsonjr\.com">David Watson<\/a>/);
     const privacy=await fetch(origin+'/privacy');
     assert.equal(privacy.status,200);assert.match(await privacy.text(),/<h1>Privacy Policy<\/h1>/);
+    const manifestResponse=await fetch(origin+'/manifest.webmanifest');
+    assert.match(manifestResponse.headers.get('content-type'),/^application\/manifest\+json/);
+    const icons=(await manifestResponse.json()).icons.map(icon=>icon.src);
+    const worker=await fetch(origin+'/sw.js');
+    assert.match(worker.headers.get('content-type'),/javascript/);
+    const shell=JSON.parse((await worker.text()).match(/SHELL = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/,']'));
+    assert.ok(!shell.includes('/version.json'),'release checks are never cached');
+    const linked=[...html.matchAll(/<link rel="[^"]+" href="([^"]+)"/g)].map(match=>match[1]);
+    assert.ok(linked.length>=4);
+    for(const asset of new Set([...icons,...shell,...linked])) assert.equal((await fetch(origin+asset)).status,200,asset);
     const data=new FormData();data.append('file',new Blob(['release-smoke']),'smoke.txt');
     const response=await fetch(origin+'/',{method:'POST',body:data});
     assert.equal(await response.text(),createHash('sha256').update('release-smoke').digest('hex'));

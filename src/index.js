@@ -23,6 +23,8 @@ app.get("/version.json", (req, res) => {
 app.get("/privacy", (req, res) => res.sendFile(path.join(__dirname, "privacy.html")));
 app.get("/release-ui.js", (req, res) => res.sendFile(path.join(__dirname, "release-ui.js")));
 
+app.use(express.static(path.join(__dirname, "public")));
+
 app.post("/", (req, res) => {
   try {
     const algorithm = req.query.algorithm || req.body?.algorithm || "sha256";
