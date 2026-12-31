@@ -113,6 +113,7 @@
     footer a { display: inline-flex; align-items: center; min-height: 2.75rem; color: #b1d0ff; text-underline-offset: .2em; }
     @media (min-width: 40rem) { footer { flex-direction: row; justify-content: space-between; } }
     .release-link { background: transparent; color: #b1d0ff; text-decoration: underline; padding: 0 .35rem; min-height: 2.75rem; font-size: .875rem; }
+    .release-link:hover:enabled { background: transparent; color: #f2f6ff; }
     .release-dialog { color: inherit; background: #11223a; border: 1px solid #506684; border-radius: 1rem; width: min(34rem, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; text-align: left; }
     .release-dialog::backdrop { background: #0009; }
     .release-dialog header { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
@@ -123,7 +124,6 @@
     .release-update strong { display: block; font-size: 1rem; color: #fff; }
     .release-update p { margin: .125rem 0 0; }
     .release-update .release-link { margin-block: -.6rem; }
-    .release-update .release-link:hover { background: transparent; }
     .release-update-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
     .release-update-actions button { min-width: 5.5rem; }
     .release-update-actions .release-later { background: #263f65; color: inherit; }
