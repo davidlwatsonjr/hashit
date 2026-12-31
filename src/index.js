@@ -23,6 +23,13 @@ app.get("/version.json", (req, res) => {
 app.get("/privacy", (req, res) => res.sendFile(path.join(__dirname, "privacy.html")));
 app.get("/release-ui.js", (req, res) => res.sendFile(path.join(__dirname, "release-ui.js")));
 
+app.use(express.static(path.join(__dirname, "public")));
+const hashWasm = path.dirname(require.resolve("hash-wasm/package.json"));
+for (const name of ["md5", "sha1", "sha256", "sha512"]) {
+  const file = `${name}.umd.min.js`;
+  app.get(`/vendor/${file}`, (req, res) => res.sendFile(path.join(hashWasm, "dist", file)));
+}
+
 app.post("/", (req, res) => {
   try {
     const algorithm = req.query.algorithm || req.body?.algorithm || "sha256";

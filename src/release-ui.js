@@ -56,7 +56,7 @@
   byId("release-later").addEventListener("click", () => { dismissed = latest?.build; notice.hidden = true; });
   byId("release-refresh").addEventListener("click", () => {
     if (!navigator.onLine || document.querySelector('form button[type="submit"]').disabled) {
-      status.textContent = "Finish the current upload and reconnect before updating.";
+      status.textContent = "Wait for the current checksum and reconnect before updating.";
       return;
     }
     window.location.reload();

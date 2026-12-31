@@ -4,7 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#091729">
+  <meta name="description" content="Generate a checksum for any file.">
   <title>Hashit!</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <style>
     :root {
       color-scheme: dark;
@@ -33,17 +38,12 @@
       letter-spacing: -.065em;
     }
     h1::before {
-      content: "#";
-      display: grid;
-      place-items: center;
-      width: 2.75rem;
-      height: 2.75rem;
+      content: "";
+      display: block;
+      width: 3.25rem;
+      height: 3.25rem;
       margin-bottom: 1rem;
-      border: 1px solid #47699b;
-      border-radius: .8rem;
-      background: #1e375c;
-      color: #b1d0ff;
-      font: 600 1.5rem ui-monospace, monospace;
+      background: url("/icons/icon.svg") center / contain no-repeat;
     }
     header p { margin: .65rem 0 1.5rem; color: #bdcbe0; }
     form {
@@ -158,6 +158,7 @@
         <button type="submit">Generate hash</button>
       </div>
     </form>
+    <noscript><p>JavaScript is off, so your file will be uploaded to our server to generate its checksum.</p></noscript>
     <p class="feedback" role="status"></p>
     <section class="result" aria-labelledby="result-title" hidden>
       <h2 id="result-title">Checksum</h2>
@@ -185,55 +186,73 @@
     <div id="release-content"></div>
   </dialog>
   <!--HASHIT_RELEASE-->
+  <script src="/vendor/md5.umd.min.js" defer></script>
+  <script src="/vendor/sha1.umd.min.js" defer></script>
+  <script src="/vendor/sha256.umd.min.js" defer></script>
+  <script src="/vendor/sha512.umd.min.js" defer></script>
   <script src="/release-ui.js" defer></script>
   <script>
     const form = document.querySelector('form');
     const submit = form.querySelector('button');
     const algorithm = document.querySelector('#algorithm');
-    const feedback = document.querySelector('form + .feedback');
+    const feedback = document.querySelector('main > .feedback');
     const result = document.querySelector('.result');
     const title = result.querySelector('h2');
     const checksum = result.querySelector('code');
     const copy = result.querySelector('button');
     const copyFeedback = result.querySelector('.feedback');
 
-    if (window.fetch && window.FormData) {
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (submit.disabled) return;
-
-        const data = new FormData(form);
-        const label = algorithm.options[algorithm.selectedIndex].text;
-        submit.disabled = true;
-        result.hidden = true;
-        delete feedback.dataset.error;
-        feedback.textContent = 'Generating checksum…';
-        copyFeedback.textContent = '';
-
+    // Files are hashed here and never uploaded. The form's POST only runs
+    // without JavaScript, and the page says so in that case.
+    const CHUNK = 4 * 1024 * 1024;
+    const hashers = { md5: 'createMD5', sha1: 'createSHA1', sha256: 'createSHA256', sha512: 'createSHA512' };
+    async function hashFile(file, name) {
+      const create = window.hashwasm?.[hashers[name]];
+      if (!create) throw new Error('Hashit did not finish loading. Reload the page and try again.');
+      let hasher;
+      try {
+        hasher = await create();
+      } catch {
+        throw new Error('This browser cannot generate checksums. Try a different browser.');
+      }
+      for (let start = 0; start < file.size; start += CHUNK) {
+        let bytes;
         try {
-          const response = await fetch(form.action, { method: 'POST', body: data });
-          if (!response.ok) {
-            throw new Error(response.status === 413
-              ? 'This file is too large to upload.'
-              : 'Could not hash this file. Check your selection and try again.');
-          }
-          const digest = (await response.text()).trim();
-          if (!/^[0-9a-f]+$/i.test(digest)) {
-            throw new Error('The server did not return a checksum. Try again.');
-          }
-          title.textContent = label + ' checksum';
-          checksum.textContent = digest;
-          result.hidden = false;
-          feedback.textContent = 'Checksum generated.';
-        } catch (error) {
-          feedback.dataset.error = '';
-          feedback.textContent = error instanceof TypeError
-            ? 'Could not reach Hashit. Check your connection and try again.'
-            : error.message;
-        } finally {
-          submit.disabled = false;
+          bytes = await file.slice(start, start + CHUNK).arrayBuffer();
+        } catch {
+          throw new Error('Could not read this file. Select it again and retry.');
         }
-      });
+        hasher.update(new Uint8Array(bytes));
+      }
+      return hasher.digest('hex');
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+
+      const label = algorithm.options[algorithm.selectedIndex].text;
+      submit.disabled = true;
+      result.hidden = true;
+      delete feedback.dataset.error;
+      feedback.textContent = 'Generating checksum…';
+      copyFeedback.textContent = '';
+
+      try {
+        checksum.textContent = await hashFile(form.elements.file.files[0], algorithm.value);
+        title.textContent = label + ' checksum';
+        result.hidden = false;
+        feedback.textContent = 'Checksum generated.';
+      } catch (error) {
+        feedback.dataset.error = '';
+        feedback.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
 
     if (navigator.clipboard?.writeText) {

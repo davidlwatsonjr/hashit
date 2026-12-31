@@ -1,6 +1,6 @@
 # Hashit!
 
-This is a small hashing app I wrote to quickly hash files. It includes a web API as well as a web app front-end.
+This is a small hashing app I wrote to quickly hash files. It includes a web API as well as a web app front-end. The web app hashes files in the browser, works offline and can be installed; only the web API receives files.
 
 ## Web app
 
