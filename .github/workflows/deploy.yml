@@ -2,6 +2,11 @@ name: Deploy Hashit
 on:
   push:
     branches: [master]
+    # Skip production deployments when nothing that ships has changed.
+    paths-ignore:
+      - '**/*.md'
+      - '.github/workflows/issue-priority-guard.yml'
+      - '.github/workflows/release-policy.yml'
   workflow_dispatch:
 permissions:
   contents: read
