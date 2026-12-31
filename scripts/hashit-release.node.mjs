@@ -5,6 +5,7 @@ import {existsSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {createHash} from 'node:crypto';
 import {once} from 'node:events';
+import vm from 'node:vm';
 
 test('running release is safely embedded, served no-store, and hashing is unchanged',{timeout:15000},async()=>{
   const path='src/release-manifest.json';
@@ -39,6 +40,18 @@ test('running release is safely embedded, served no-store, and hashing is unchan
     const linked=[...html.matchAll(/<link rel="[^"]+" href="([^"]+)"/g)].map(match=>match[1]);
     assert.ok(linked.length>=4);
     for(const asset of new Set([...icons,...shell,...linked])) assert.equal((await fetch(origin+asset)).status,200,asset);
+    const scripts=[...html.matchAll(/<script src="(\/vendor\/[^"]+)"/g)].map(match=>match[1]);
+    assert.equal(scripts.length,4);
+    const context=vm.createContext({WebAssembly,Uint8Array,TextEncoder,atob});context.globalThis=context;
+    for(const src of scripts){
+      assert.ok(shell.includes(src),src+' is available offline');
+      vm.runInContext(await (await fetch(origin+src)).text(),context);
+    }
+    for(const [name,create] of [['md5','createMD5'],['sha1','createSHA1'],['sha256','createSHA256'],['sha512','createSHA512']]){
+      const hasher=await context.hashwasm[create]();
+      hasher.update(new Uint8Array(Buffer.from('release-')));hasher.update(new Uint8Array(Buffer.from('smoke')));
+      assert.equal(hasher.digest('hex'),createHash(name).update('release-smoke').digest('hex'),name);
+    }
     const data=new FormData();data.append('file',new Blob(['release-smoke']),'smoke.txt');
     const response=await fetch(origin+'/',{method:'POST',body:data});
     assert.equal(await response.text(),createHash('sha256').update('release-smoke').digest('hex'));
